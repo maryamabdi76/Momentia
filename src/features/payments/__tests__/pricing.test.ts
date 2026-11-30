@@ -133,3 +133,15 @@ test('a smaller payment never replaces a bigger one already in the browser', asy
   // and tokens of other products are kept apart
   assert.equal(paidFeatures('moon'), null);
 });
+
+test('status: a sky token with both options unlocks them; a token without options leaves the difference', async () => {
+  const { premiumStatus } = await import('../lib/client.ts');
+  const both = ['fullTemplate', 'paintedConstellations'] as const;
+  const tokenBoth = signPremiumToken(ID, SECRET, { product: 'sky', features: [...both] });
+  const tokenNone = signPremiumToken(ID, SECRET, { product: 'sky', features: [] });
+  assert.deepEqual(premiumStatus('sky', both, tokenBoth, U), { unlocked: true, amountToman: null });
+  assert.deepEqual(premiumStatus('sky', [], tokenBoth, U), { unlocked: true, amountToman: null });
+  assert.deepEqual(premiumStatus('sky', both, tokenNone, U), { unlocked: false, amountToman: 30_000 });
+  assert.deepEqual(premiumStatus('sky', both, null, U), { unlocked: false, amountToman: 60_000 });
+  assert.deepEqual(premiumStatus('moon', [], tokenBoth, U), { unlocked: false, amountToman: 30_000 });
+});

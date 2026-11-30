@@ -1,4 +1,4 @@
-import { covers, isProduct, normalizeFeatures, type Feature, type Product } from './pricing.ts';
+import { covers, isProduct, normalizeFeatures, quote, type Feature, type Product } from './pricing.ts';
 
 /** Browser side of the premium checkout. Nothing here is secret: the token is proof, signed by the server. */
 const TOKEN_KEY = 'momentia.premium-token';
@@ -82,10 +82,40 @@ export function paidFeatures(product: Product): Feature[] | null {
   return normalizeFeatures(product, data.f);
 }
 
+/** The options a token pays for as `product`, or `null` if it is no token for that product. */
+export function featuresOfToken(product: Product, token: string | null): Feature[] | null {
+  const data = tokenPayload(token);
+  if (!data || data.p !== product) return null;
+  return normalizeFeatures(product, data.f);
+}
+
 /** Does the stored payment for `product` already pay for all of `needed`? For useSyncExternalStore. */
 export function isPaidFor(product: Product, needed: readonly Feature[]): boolean {
   const paid = paidFeatures(product);
   return paid !== null && covers(paid, needed);
+}
+
+export type PremiumStatus = {
+  /** This browser already holds a payment for `product` that covers every option in use. */
+  unlocked: boolean;
+  /** Tomans still to pay (only the difference after an earlier payment), `null` once unlocked or without a price unit. */
+  amountToman: number | null;
+};
+
+/** What the buyer owes for `needed` given the stored `token`; pure, so it is tested without React. */
+export function premiumStatus(
+  product: Product,
+  needed: readonly Feature[],
+  token: string | null,
+  unit: number | null = PREMIUM_PRICE_UNIT_TOMAN,
+): PremiumStatus {
+  const wanted = normalizeFeatures(product, needed);
+  const paid = featuresOfToken(product, token);
+  const unlocked = paid !== null && covers(paid, wanted);
+  return {
+    unlocked,
+    amountToman: unlocked || !unit ? null : quote(product, wanted, paid, unit).amountToman,
+  };
 }
 
 /** Same shape as ORDER_ID_PATTERN in store.ts (kept here so this file stays free of imports). */
