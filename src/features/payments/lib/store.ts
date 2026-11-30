@@ -47,6 +47,12 @@ export const PENDING_TTL_SECONDS = 60 * 60;
 export const SUBMITTED_TTL_SECONDS = 24 * 60 * 60;
 
 const orderKey = (id: string) => `momentia:order:${id}`;
+/**
+ * What was bought (product and options) lives under its own key too. An older deployment that
+ * still handles the Telegram approval rewrites the order key without these fields, and the
+ * buyer would then get a token for the plain sky poster.
+ */
+const boughtKey = (id: string) => `momentia:bought:${id}`;
 const amountKey = (amountToman: number) => `momentia:amount:${amountToman}`;
 
 async function command(
@@ -159,6 +165,11 @@ export async function createOrder(
     const order: Order = { status: 'pending', amountToman, product, features };
     await command(
       config,
+      ['SET', boughtKey(id), JSON.stringify({ product, features }), 'EX', SUBMITTED_TTL_SECONDS],
+      fetchImpl,
+    );
+    await command(
+      config,
       ['SET', orderKey(id), JSON.stringify(order), 'EX', PENDING_TTL_SECONDS],
       fetchImpl,
     );
@@ -180,13 +191,24 @@ export async function readOrder(
     if (!statuses.includes(o.status as OrderStatus) || typeof o.amountToman !== 'number') {
       return null;
     }
+    let { product, features } = o;
+    if (!isProduct(product)) {
+      // rewritten by an older deployment: the separate record still knows what was bought
+      const bought = await command(config, ['GET', boughtKey(id)], fetchImpl);
+      try {
+        const b = typeof bought === 'string' ? (JSON.parse(bought) as Partial<Order>) : null;
+        if (b && isProduct(b.product)) ({ product, features } = b);
+      } catch {
+        // fall through to the default below
+      }
+    }
     // an order made before payments were per product bought the sky poster
-    const product: Product = isProduct(o.product) ? o.product : 'sky';
+    const bought: Product = isProduct(product) ? product : 'sky';
     return {
       status: o.status as OrderStatus,
       amountToman: o.amountToman,
-      product,
-      features: normalizeFeatures(product, o.features),
+      product: bought,
+      features: normalizeFeatures(bought, features),
     };
   } catch {
     return null;
@@ -263,5 +285,5 @@ export async function discardPending(
 ): Promise<void> {
   const order = await readOrder(config, id, fetchImpl);
   if (!order || order.status !== 'pending') return;
-  await command(config, ['DEL', amountKey(order.amountToman), orderKey(id)], fetchImpl);
+  await command(config, ['DEL', amountKey(order.amountToman), orderKey(id), boughtKey(id)], fetchImpl);
 }

@@ -436,3 +436,20 @@ test('the owner is told which product and options were bought', () => {
   assert.match(text, /قالب تمام‌صفحه/);
   assert.match(approvalText({ ...BUY, product: 'map', orderId: ID, amountToman: 1, payerLast4: null }), /نقشهٔ گنج/);
 });
+
+test('an older deployment that rewrites the order without its product still leaves what was bought intact', async () => {
+  const redis = fakeRedis();
+  const created = await createOrder(
+    store,
+    { product: 'sky', features: ['fullTemplate', 'paintedConstellations'], priceToman: 60_000 },
+    redis.fetchImpl,
+  );
+  assert.ok(created);
+  // what the old webhook did: read {status, amountToman} only and write it back as paid
+  const key = `momentia:order:${created.id}`;
+  redis.data.set(key, JSON.stringify({ status: 'paid', amountToman: created.amountToman }));
+  const order = await readOrder(store, created.id, redis.fetchImpl);
+  assert.equal(order?.status, 'paid');
+  assert.equal(order?.product, 'sky');
+  assert.deepEqual(order?.features, ['fullTemplate', 'paintedConstellations']);
+});
