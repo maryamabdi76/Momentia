@@ -1,4 +1,5 @@
 import { randomBytes, randomInt } from 'node:crypto';
+import { isProduct, normalizeFeatures, type Feature, type Product } from './pricing.ts';
 
 /**
  * Orders for the manual card-to-card checkout, kept in Upstash Redis over its REST
@@ -35,6 +36,9 @@ export type Order = {
   status: OrderStatus;
   /** What the buyer must transfer, in tomans: the price plus a few tomans that make it unique. */
   amountToman: number;
+  /** What the payment buys: one product, and the premium options (sky poster) it covers. */
+  product: Product;
+  features: Feature[];
 };
 
 /** An unpaid order (and the amount it reserves) lives one hour. */
@@ -43,6 +47,12 @@ export const PENDING_TTL_SECONDS = 60 * 60;
 export const SUBMITTED_TTL_SECONDS = 24 * 60 * 60;
 
 const orderKey = (id: string) => `momentia:order:${id}`;
+/**
+ * What was bought (product and options) lives under its own key too. An older deployment that
+ * still handles the Telegram approval rewrites the order key without these fields, and the
+ * buyer would then get a token for the plain sky poster.
+ */
+const boughtKey = (id: string) => `momentia:bought:${id}`;
 const amountKey = (amountToman: number) => `momentia:amount:${amountToman}`;
 
 async function command(
@@ -139,9 +149,10 @@ export const MAX_AMOUNT_OFFSET = 99;
  */
 export async function createOrder(
   config: StoreConfig,
-  priceToman: number,
+  purchase: { product: Product; features: Feature[]; priceToman: number },
   fetchImpl: Fetch = fetch,
 ): Promise<{ id: string; amountToman: number } | null> {
+  const { product, features, priceToman } = purchase;
   const id = randomBytes(12).toString('base64url');
   for (let attempt = 0; attempt < 12; attempt++) {
     const amountToman = priceToman + randomInt(1, MAX_AMOUNT_OFFSET + 1);
@@ -151,7 +162,12 @@ export async function createOrder(
       fetchImpl,
     );
     if (reserved !== 'OK') continue;
-    const order: Order = { status: 'pending', amountToman };
+    const order: Order = { status: 'pending', amountToman, product, features };
+    await command(
+      config,
+      ['SET', boughtKey(id), JSON.stringify({ product, features }), 'EX', SUBMITTED_TTL_SECONDS],
+      fetchImpl,
+    );
     await command(
       config,
       ['SET', orderKey(id), JSON.stringify(order), 'EX', PENDING_TTL_SECONDS],
@@ -175,7 +191,25 @@ export async function readOrder(
     if (!statuses.includes(o.status as OrderStatus) || typeof o.amountToman !== 'number') {
       return null;
     }
-    return { status: o.status as OrderStatus, amountToman: o.amountToman };
+    let { product, features } = o;
+    if (!isProduct(product)) {
+      // rewritten by an older deployment: the separate record still knows what was bought
+      const bought = await command(config, ['GET', boughtKey(id)], fetchImpl);
+      try {
+        const b = typeof bought === 'string' ? (JSON.parse(bought) as Partial<Order>) : null;
+        if (b && isProduct(b.product)) ({ product, features } = b);
+      } catch {
+        // fall through to the default below
+      }
+    }
+    // an order made before payments were per product bought the sky poster
+    const bought: Product = isProduct(product) ? product : 'sky';
+    return {
+      status: o.status as OrderStatus,
+      amountToman: o.amountToman,
+      product: bought,
+      features: normalizeFeatures(bought, features),
+    };
   } catch {
     return null;
   }
@@ -238,4 +272,18 @@ export async function decideOrder(
     await command(config, ['DEL', amountKey(order.amountToman)], fetchImpl);
   }
   return decision;
+}
+
+/**
+ * Throws away an order that was never submitted (the buyer changed what they are buying),
+ * and frees the amount it reserved.
+ */
+export async function discardPending(
+  config: StoreConfig,
+  id: string,
+  fetchImpl: Fetch = fetch,
+): Promise<void> {
+  const order = await readOrder(config, id, fetchImpl);
+  if (!order || order.status !== 'pending') return;
+  await command(config, ['DEL', amountKey(order.amountToman), orderKey(id), boughtKey(id)], fetchImpl);
 }

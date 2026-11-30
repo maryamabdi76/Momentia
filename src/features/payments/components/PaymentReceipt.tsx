@@ -4,10 +4,12 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import { Check, Copy } from 'lucide-react';
 import {
+  featuresOfToken,
   paymentCodeFromToken,
   readPremiumToken,
   subscribePremiumToken,
 } from '@/features/payments/lib/client';
+import type { Product } from '@/features/payments/lib/pricing';
 import { Button } from '@/components/ui/button';
 
 /**
@@ -15,10 +17,16 @@ import { Button } from '@/components/ui/button';
  * payment only lives in this tab for a short while, so the buyer keeps this code
  * to get help from /contact if the file never arrives. Nothing is shown without a token.
  */
-export function PaymentReceipt() {
+export function PaymentReceipt({ product }: { product: Product }) {
   const t = useTranslations('Support.receipt');
-  const token = useSyncExternalStore(subscribePremiumToken, readPremiumToken, () => null);
+  const token = useSyncExternalStore(
+    subscribePremiumToken,
+    () => readPremiumToken(product),
+    () => null,
+  );
   const code = paymentCodeFromToken(token);
+  const paid = featuresOfToken(product, token) ?? [];
+  const items = [t(`products.${product}`), ...paid.map((f) => t(`features.${f}`))].join('، ');
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -49,6 +57,7 @@ export function PaymentReceipt() {
       >
         {code}
       </p>
+      <p className="text-[11px] leading-5 text-[#E8D9B8]">{t('covers', { items })}</p>
       <p className="text-[11px] leading-5 text-[#AAB6CD]">{t('body')}</p>
       <Button
         type="button"
