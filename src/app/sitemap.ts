@@ -12,6 +12,7 @@ const PATHS = [
   '/terms',
   '/privacy',
   '/yalda',
+  '/hafez',
   ...OCCASION_SLUGS.map((slug) => `/occasions/${slug}` as const),
 ] as const;
 

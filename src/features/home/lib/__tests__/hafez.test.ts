@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   HAFEZ_GHAZAL_COUNT,
+  coupletsOf,
   parseHafezPoem,
   pickGhazalNumber,
 } from '../hafez.ts';
@@ -57,6 +58,13 @@ test('the ghazal number can be read from a Persian title', () => {
     verses: [{ vOrder: 1, text: 'می خواه و گل افشان کن از دهر چه می جویی' }],
   });
   assert.equal(reading?.number, 495);
+});
+
+test('ghazal lines are shown as couplets', () => {
+  assert.deepEqual(coupletsOf(['یک', 'دو', 'سه']), [
+    ['یک', 'دو'],
+    ['سه', null],
+  ]);
 });
 
 test('a new fal never repeats the previous ghazal', () => {

@@ -11,6 +11,7 @@ export const SHARE_IMAGES = {
   posters: '/og/posters.jpg',
   map: '/og/map.jpg',
   yalda: '/og/yalda.jpg',
+  hafez: '/og/hafez.jpg',
 } as const;
 
 export type ShareInput = {

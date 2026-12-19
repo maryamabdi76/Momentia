@@ -17,6 +17,15 @@ export type HafezFortuneReading = {
   meaning: string;
 };
 
+/** Pairs ghazal lines into couplets. An odd leftover line stays alone. */
+export function coupletsOf(lines: string[]): [string, string | null][] {
+  const couplets: [string, string | null][] = [];
+  for (let i = 0; i < lines.length; i += 2) {
+    couplets.push([lines[i] ?? '', lines[i + 1] ?? null]);
+  }
+  return couplets;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }

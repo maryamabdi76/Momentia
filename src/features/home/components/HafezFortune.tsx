@@ -1,22 +1,29 @@
 'use client';
 
 import { useState } from 'react';
-import { BookOpen, RotateCw, Share2, Sparkles } from 'lucide-react';
+import Image from 'next/image';
+import { ArrowLeft, RotateCw, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toPersianDigits } from '@/features/poster/lib/digits';
-import type { HafezFortuneReading } from '@/features/home/lib/hafez';
 import {
-  FloralCorner,
-  GardenFigure,
-  HafezFigure,
-  NightingaleFigure,
+  coupletsOf,
+  type HafezFortuneReading,
+} from '@/features/home/lib/hafez';
+import {
+  CoupletMark,
+  HafezStarField,
   PomegranateMark,
-  RoseFigure,
-} from '@/features/home/components/HafezIllumination';
+} from '@/features/home/components/HafezOrnaments';
 
 function isFortuneReading(value: unknown): value is HafezFortuneReading {
   if (typeof value !== 'object' || value === null) return false;
-  if (!('id' in value) || !('number' in value) || !('title' in value) || !('poem' in value) || !('meaning' in value)) {
+  if (
+    !('id' in value) ||
+    !('number' in value) ||
+    !('title' in value) ||
+    !('poem' in value) ||
+    !('meaning' in value)
+  ) {
     return false;
   }
   return (
@@ -29,13 +36,8 @@ function isFortuneReading(value: unknown): value is HafezFortuneReading {
   );
 }
 
-function coupletsOf(lines: string[]): [string, string | null][] {
-  const couplets: [string, string | null][] = [];
-  for (let i = 0; i < lines.length; i += 2) {
-    couplets.push([lines[i] ?? '', lines[i + 1] ?? null]);
-  }
-  return couplets;
-}
+const goldButton =
+  'min-h-12 rounded-full bg-[#D4BC86] px-7 text-sm font-bold text-[#1a140c] hover:bg-[#e0c98f]';
 
 export function HafezFortune() {
   const [fortune, setFortune] = useState<HafezFortuneReading | null>(null);
@@ -51,7 +53,8 @@ export function HafezFortune() {
       const query = fortune ? `?exclude=${fortune.number}` : '';
       const res = await fetch(`/api/hafez/fal${query}`);
       const data: unknown = await res.json();
-      if (!res.ok || !isFortuneReading(data)) throw new Error('fortune unavailable');
+      if (!res.ok || !isFortuneReading(data))
+        throw new Error('fortune unavailable');
       setFortune(data);
     } catch {
       setError('دیوان الان باز نشد. کمی بعد دوباره امتحان کن.');
@@ -64,120 +67,280 @@ export function HafezFortune() {
     if (!fortune) return;
     const meaning = fortune.meaning ? `\n\nمعنی: ${fortune.meaning}` : '';
     const text = `فال حافظ شب یلدای من\n${fortune.poem.join('\n')}${meaning}\n\nآسمان شب ما · momentia`;
-    if (navigator.share) {
-      await navigator.share({ title: 'فال حافظ شب یلدا', text });
-      return;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'فال حافظ شب یلدا', text });
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      // The visitor cancelled the share sheet.
     }
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
   }
 
   return (
-    <section className="relative mx-auto max-w-6xl px-4 py-12 md:px-8 md:py-20" aria-labelledby="hafez-title">
-      <div className="absolute inset-x-8 top-24 h-80 rounded-full bg-[radial-gradient(circle,rgba(206,180,123,0.16),transparent_70%)] blur-2xl" aria-hidden />
+    <section
+      className="relative isolate overflow-hidden px-4 py-8 md:px-8 md:py-12"
+      aria-labelledby="hafez-title"
+    >
+      <HafezStarField className="pointer-events-none absolute inset-0 h-full w-full" />
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-[28rem] bg-[radial-gradient(ellipse_at_center,rgba(212,188,134,0.16),transparent_62%)]"
+        aria-hidden
+      />
 
-      <div className="relative overflow-hidden rounded-[2.2rem] border border-[#CEB47B]/40 bg-[linear-gradient(160deg,#1a2144_0%,#10182f_48%,#24162f_100%)] p-3 shadow-[0_30px_90px_-40px_rgba(0,0,0,0.85)] md:p-5">
-        <div className="relative overflow-hidden rounded-[1.7rem] border border-[#CEB47B]/25 bg-[#0c132c]/80 px-4 py-8 pb-14 md:px-8 md:py-10 md:pb-12">
-          <FloralCorner className="pointer-events-none absolute start-2 top-2 size-16 text-[#CEB47B] md:size-24" />
-          <FloralCorner className="pointer-events-none absolute end-2 top-2 size-16 -scale-x-100 md:size-24" />
-          <FloralCorner className="pointer-events-none absolute bottom-2 start-2 size-16 -scale-y-100 md:size-24" />
-          <FloralCorner className="pointer-events-none absolute bottom-2 end-2 size-16 -scale-x-100 -scale-y-100 md:size-24" />
+      {fortune ? (
+        <FortuneCard
+          fortune={fortune}
+          loading={loading}
+          copied={copied}
+          error={error}
+          onShare={shareFortune}
+          onRedraw={drawFortune}
+        />
+      ) : (
+        <IntentionScene loading={loading} error={error} onDraw={drawFortune} />
+      )}
+    </section>
+  );
+}
 
-          <div className="relative mx-auto grid max-w-5xl items-center gap-6 md:grid-cols-[minmax(0,0.72fr)_minmax(0,1.2fr)_minmax(0,0.72fr)]">
-            <figure className="relative mx-auto hidden w-full max-w-[220px] md:block">
-              <NightingaleFigure />
-            </figure>
+function IntentionScene({
+  loading,
+  error,
+  onDraw,
+}: {
+  loading: boolean;
+  error: string | null;
+  onDraw: () => void;
+}) {
+  return (
+    <div className="relative mx-auto flex min-h-[calc(100vh-12rem)] max-w-5xl flex-col items-center justify-center pb-8 text-center">
+      <div className="relative w-full max-w-3xl">
+        <Image
+          src="/hafez/hafezieh-night.png"
+          alt="آرامگاه حافظ در شب، با گنبد طلایی و درختان سرو"
+          width={800}
+          height={416}
+          priority
+          className="mx-auto h-auto w-full"
+        />
+      </div>
 
-            <div className="text-center">
-              <div className="relative mx-auto mb-5 w-full max-w-md">
-                <HafezFigure className="h-auto w-full" />
-              </div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-[#CEB47B]/25 bg-[#CEB47B]/10 px-4 py-2 text-xs text-[#E8D9B8]">
-                <Sparkles className="size-3.5 text-[#CEB47B]" aria-hidden /> رسم کهن شب یلدا
-              </p>
-              <h2 id="hafez-title" className="mt-4 text-3xl font-bold text-[#fff6df] md:text-5xl">
-                فال حافظ بگیر
-              </h2>
-              <p className="mx-auto mt-3 max-w-md text-sm leading-8 text-[#D5C7A3]">
-                نیتی در دل کن و بگذار غزل امشب از میان هر ۴۹۵ غزل دیوان، کنار حافظیه پیدا شود.
-              </p>
-              <div className="mt-6 flex items-center justify-center gap-3">
-                <PomegranateMark className="size-9" />
-                <Button
-                  onClick={drawFortune}
-                  disabled={loading}
-                  className="min-h-12 rounded-xl bg-[#CEB47B] px-7 font-bold text-[#0c142b] hover:bg-[#e0c180]"
-                >
-                  <BookOpen data-icon="inline-start" className="size-4" aria-hidden />
-                  {loading ? 'در حال گشودن دیوان…' : fortune ? 'گرفتن فال تازه' : 'نیت کردم، فال بگیر'}
-                </Button>
-                <PomegranateMark className="size-9" />
-              </div>
-              {error && (
-                <p className="mt-4 text-sm leading-8 text-[#EDB9AE]" role="alert">
-                  {error}
-                </p>
-              )}
-            </div>
+      <p className="mt-3 rounded-full border border-[#D4BC86]/50 bg-[#D4BC86]/15 px-4 py-1.5 text-xs text-[#E8D9B8]">
+        رسم کهن شب یلدا
+      </p>
 
-            <figure className="relative mx-auto hidden w-full max-w-[220px] md:block">
-              <RoseFigure />
-            </figure>
-          </div>
+      <div className="mt-4 grid w-full max-w-3xl items-center gap-4 md:grid-cols-[7.5rem_minmax(0,1fr)_7.5rem]">
+        <figure className="order-2 mx-auto hidden w-24 md:order-1 md:block">
+          <Image
+            src="/hafez/golbolbol.png"
+            alt=""
+            width={124}
+            height={124}
+            className="h-auto w-full"
+          />
+        </figure>
 
-          <div className="relative mx-auto mt-6 grid max-w-md grid-cols-2 gap-3 md:hidden">
-            <NightingaleFigure />
-            <RoseFigure />
-          </div>
-
-          {fortune && (
-            <div className="relative mx-auto mt-10 max-w-4xl animate-in fade-in slide-in-from-bottom-2 duration-500">
-              <div className="overflow-hidden rounded-[1.6rem] border border-[#CEB47B]/40 bg-[#0c132c] text-[#f7f3e8] shadow-[0_24px_60px_-30px_rgba(0,0,0,0.7)]">
-                <div className="grid md:grid-cols-[minmax(0,0.78fr)_minmax(0,1.4fr)]">
-                  <figure className="flex items-center border-b border-[#CEB47B]/25 p-4 md:border-b-0 md:border-e">
-                    <NightingaleFigure />
-                  </figure>
-                  <div className="px-5 py-7 text-center md:px-8 md:py-9">
-                    <p className="text-xs tracking-wide text-[#CEB47B]">غزل شمارهٔ {toPersianDigits(String(fortune.number))}</p>
-                    <h3 className="mt-2 text-xl font-bold leading-9 text-[#fff6df] md:text-2xl">{fortune.title}</h3>
-                    <div className="mx-auto my-5 h-px w-20 bg-[#CEB47B]" />
-                    <div className="space-y-3 text-[15px] leading-8 text-[#E8D9B8]">
-                      {coupletsOf(fortune.poem).map(([first, second], index) => (
-                        <p key={`${fortune.number}-${index}`} className="grid gap-1 md:grid-cols-2 md:gap-6">
-                          <span>{first}</span>
-                          {second ? <span>{second}</span> : null}
-                        </p>
-                      ))}
-                    </div>
-                    {fortune.meaning && (
-                      <>
-                        <div className="my-6 h-px bg-[#CEB47B]/30" />
-                        <h4 className="text-base font-bold text-[#CEB47B]">معنی غزل</h4>
-                        <p className="mx-auto mt-3 max-w-2xl text-sm leading-8 text-[#D5C7A3]">{fortune.meaning}</p>
-                      </>
-                    )}
-                    <Button
-                      onClick={shareFortune}
-                      variant="outline"
-                      className="mt-6 border-[#CEB47B]/50 bg-transparent text-[#E8D9B8] hover:bg-[#CEB47B]/10 hover:text-[#fff6df]"
-                    >
-                      {copied ? <RotateCw data-icon="inline-start" className="size-4" aria-hidden /> : <Share2 data-icon="inline-start" className="size-4" aria-hidden />}
-                      {copied ? 'متن فال کپی شد' : 'اشتراک‌گذاری فال'}
-                    </Button>
-                  </div>
-                </div>
-              </div>
-              <figure className="mx-auto mt-5 max-w-md">
-                <GardenFigure />
-              </figure>
-            </div>
-          )}
-
-          <p className="relative mt-8 px-10 text-center text-[11px] leading-6 text-[#8F9BB5] md:px-16">
-            متن غزل از گنجور · خط طلایی حافظیه
+        <div className="order-1 md:order-2">
+          <h1
+            id="hafez-title"
+            className="font-[family-name:PersianBadKhat] text-5xl leading-none text-[#F4E6C3] md:text-7xl"
+          >
+            فال حافظ بگیر
+          </h1>
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-8 text-[#E8D9B8] md:text-base">
+            نیتی در دل کن و بگذار غزل امشب از میان هر ۴۹۵ غزل دیوان، کنار حافظیه
+            پیدا شود.
           </p>
         </div>
+
+        <figure className="order-3 mx-auto hidden w-24 md:block">
+          <Image
+            src="/hafez/divan-lamp.png"
+            alt=""
+            width={144}
+            height={108}
+            className="h-auto w-full"
+          />
+        </figure>
       </div>
-    </section>
+
+      <div className="mt-7 flex items-center justify-center gap-3">
+        <PomegranateMark className="size-7" />
+        <Button onClick={onDraw} disabled={loading} className={goldButton}>
+          {loading ? 'در حال گشودن دیوان…' : 'نیت کردم، فال بگیر'}
+          {!loading && (
+            <ArrowLeft data-icon="inline-end" className="size-4" aria-hidden />
+          )}
+        </Button>
+        <PomegranateMark className="size-7" />
+      </div>
+
+      {error && (
+        <p className="mt-4 text-sm leading-8 text-[#EDB9AE]" role="alert">
+          {error}
+        </p>
+      )}
+
+      <div className="mt-8 flex items-center justify-center gap-10 md:hidden">
+        <Image
+          src="/hafez/golbolbol.png"
+          alt=""
+          width={124}
+          height={124}
+          className="h-16 w-auto"
+        />
+        <Image
+          src="/hafez/divan-lamp.png"
+          alt=""
+          width={144}
+          height={108}
+          className="h-14 w-auto"
+        />
+      </div>
+
+      <p className="mt-10 text-[11px] leading-6 text-[#8F9BB5]">
+        متن غزل از گنجور
+      </p>
+    </div>
+  );
+}
+
+function FortuneCard({
+  fortune,
+  loading,
+  copied,
+  error,
+  onShare,
+  onRedraw,
+}: {
+  fortune: HafezFortuneReading;
+  loading: boolean;
+  copied: boolean;
+  error: string | null;
+  onShare: () => void;
+  onRedraw: () => void;
+}) {
+  return (
+    <div className="relative mx-auto flex min-h-[calc(100vh-12rem)] max-w-3xl flex-col items-center justify-center py-6">
+      <Image
+        src="/hafez/hafezieh-mark.png"
+        alt=""
+        width={128}
+        height={88}
+        className="mb-5 h-14 w-auto md:h-16 "
+      />
+
+      <article className="relative w-full overflow-hidden rounded-[1.6rem] border border-[#C6A56A]/70 bg-[#0b1228] px-5 pt-8 pb-12 shadow-[0_0_0_1px_rgba(198,165,106,0.25),inset_0_0_0_6px_rgba(11,18,40,1),inset_0_0_0_7px_rgba(198,165,106,0.35)] md:px-10 md:pt-10 md:pb-14">
+        <Image
+          src="/hafez/card-corner.png"
+          alt=""
+          width={43}
+          height={43}
+          className="pointer-events-none absolute end-3 top-3 size-11 -scale-y-100 -scale-x-100"
+        />
+        <Image
+          src="/hafez/card-corner.png"
+          alt=""
+          width={43}
+          height={43}
+          className="pointer-events-none absolute start-3 top-3 size-11 -scale-y-100 scale-x-100"
+        />
+        <Image
+          src="/hafez/card-corner.png"
+          alt=""
+          width={43}
+          height={43}
+          className="pointer-events-none absolute bottom-3 end-3 size-11 scale-y-100 -scale-x-100"
+        />
+        <Image
+          src="/hafez/card-corner.png"
+          alt=""
+          width={43}
+          height={43}
+          className="pointer-events-none absolute bottom-3 start-3 size-11 scale-x-100 scale-y-100"
+        />
+
+        <div className="relative text-center">
+          <Image
+            src="/hafez/shamseh.png"
+            alt=""
+            width={56}
+            height={56}
+            className="mx-auto size-10"
+          />
+          <p className="mt-3 text-xs tracking-wide text-[#C6A56A]">
+            غزل شمارهٔ {toPersianDigits(String(fortune.number))}
+          </p>
+          <h1
+            id="hafez-title"
+            className="mt-3 text-2xl font-bold leading-10 text-[#F7F1E1] md:text-4xl"
+          >
+            {fortune.title}
+          </h1>
+
+          <div className="mx-auto mt-7 max-w-2xl space-y-4 text-[15px] leading-8 text-[#E8D9B8] md:text-base">
+            {coupletsOf(fortune.poem).map(([first, second], index) => (
+              <p
+                key={`${fortune.number}-${index}`}
+                className="grid items-center gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-4"
+              >
+                <span>{first}</span>
+                {second ? (
+                  <>
+                    <CoupletMark className="mx-auto hidden size-2.5 md:block" />
+                    <span>{second}</span>
+                  </>
+                ) : null}
+              </p>
+            ))}
+          </div>
+
+          {fortune.meaning && (
+            <>
+              <div className="relative mx-auto my-7 h-px max-w-xl bg-[#C6A56A]/45">
+                <span className="absolute start-1/2 top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-[#C6A56A]" />
+              </div>
+              <h2 className="text-sm font-bold text-[#C6A56A]">معنی غزل</h2>
+              <p className="mx-auto mt-3 max-w-2xl text-sm leading-8 text-[#D5C7A3]">
+                {fortune.meaning}
+              </p>
+            </>
+          )}
+        </div>
+      </article>
+
+      <div className="mt-7 flex w-full flex-wrap items-center justify-center gap-4">
+        <Button onClick={onShare} className={goldButton}>
+          {copied ? (
+            <RotateCw data-icon="inline-start" className="size-4" aria-hidden />
+          ) : (
+            <Share2 data-icon="inline-start" className="size-4" aria-hidden />
+          )}
+          {copied ? 'متن فال کپی شد' : 'اشتراک‌گذاری فال'}
+        </Button>
+        <Button
+          onClick={onRedraw}
+          disabled={loading}
+          variant="ghost"
+          className="min-h-12 bg-transparent px-3 font-bold text-[#E8D9B8] hover:bg-white/5 hover:text-[#F7F1E1]"
+        >
+          <RotateCw data-icon="inline-start" className="size-4" aria-hidden />
+          {loading ? 'در حال گشودن دیوان…' : 'گرفتن فال تازه'}
+        </Button>
+      </div>
+
+      {error && (
+        <p className="mt-4 text-sm leading-8 text-[#EDB9AE]" role="alert">
+          {error}
+        </p>
+      )}
+
+      <p className="mt-8 text-[11px] leading-6 text-[#8F9BB5]">
+        متن غزل از گنجور
+      </p>
+    </div>
   );
 }
