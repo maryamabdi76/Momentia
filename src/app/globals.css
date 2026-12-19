@@ -143,6 +143,92 @@
   }
 }
 
+/* Hafez fal: idle entrance, opening glow, and the card reveal after a fortune arrives */
+@keyframes hafez-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hafez-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes hafez-glow {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes hafez-card-open {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hafez-spin-in {
+  from {
+    opacity: 0;
+    transform: rotate(-40deg) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hafez-rise {
+    animation: hafez-rise 0.7s ease-out both;
+  }
+  .hafez-float {
+    animation: hafez-float 4.2s ease-in-out infinite;
+  }
+  .hafez-glow {
+    animation: hafez-glow 1.4s ease-in-out infinite;
+  }
+  .hafez-card-open {
+    animation: hafez-card-open 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .hafez-spin-in {
+    animation: hafez-spin-in 0.8s ease-out both;
+  }
+  .hafez-couplet {
+    animation: hafez-rise 0.55s ease-out both;
+  }
+  .hafez-couplet:nth-child(1) { animation-delay: 220ms; }
+  .hafez-couplet:nth-child(2) { animation-delay: 290ms; }
+  .hafez-couplet:nth-child(3) { animation-delay: 360ms; }
+  .hafez-couplet:nth-child(4) { animation-delay: 430ms; }
+  .hafez-couplet:nth-child(5) { animation-delay: 500ms; }
+  .hafez-couplet:nth-child(6) { animation-delay: 570ms; }
+  .hafez-couplet:nth-child(7) { animation-delay: 640ms; }
+  .hafez-couplet:nth-child(8) { animation-delay: 710ms; }
+  .hafez-couplet:nth-child(n + 9) { animation-delay: 780ms; }
+}
+
 /* a short burst of gold sparks, played once when a poster is ready (see Celebrate) */
 @keyframes spark-burst {
   0% {

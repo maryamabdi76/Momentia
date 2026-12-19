@@ -92,6 +92,7 @@ export function HafezFortune() {
 
       {fortune ? (
         <FortuneCard
+          key={fortune.number}
           fortune={fortune}
           loading={loading}
           copied={copied}
@@ -117,7 +118,7 @@ function IntentionScene({
 }) {
   return (
     <div className="relative mx-auto flex min-h-[calc(100vh-12rem)] max-w-5xl flex-col items-center justify-center pb-8 text-center">
-      <div className="relative w-full max-w-3xl">
+      <div className={`relative w-full max-w-3xl ${loading ? 'hafez-glow' : 'hafez-rise'}`}>
         <Image
           src="/hafez/hafezieh-night.png"
           alt="آرامگاه حافظ در شب، با گنبد طلایی و درختان سرو"
@@ -128,22 +129,22 @@ function IntentionScene({
         />
       </div>
 
-      <p className="mt-3 rounded-full border border-[#D4BC86]/50 bg-[#D4BC86]/15 px-4 py-1.5 text-xs text-[#E8D9B8]">
+      <p className="hafez-rise mt-3 rounded-full border border-[#D4BC86]/50 bg-[#D4BC86]/15 px-4 py-1.5 text-xs text-[#E8D9B8] [animation-delay:80ms]">
         رسم کهن شب یلدا
       </p>
 
       <div className="mt-4 grid w-full max-w-3xl items-center gap-4 md:grid-cols-[7.5rem_minmax(0,1fr)_7.5rem]">
-        <figure className="order-2 mx-auto hidden w-24 md:order-1 md:block">
+        <figure className="hafez-rise order-2 mx-auto hidden w-24 [animation-delay:160ms] md:order-1 md:block">
           <Image
             src="/hafez/golbolbol.png"
             alt=""
             width={124}
             height={124}
-            className="h-auto w-full"
+            className={`h-auto w-full ${loading ? 'hafez-float' : ''}`}
           />
         </figure>
 
-        <div className="order-1 md:order-2">
+        <div className="hafez-rise order-1 [animation-delay:120ms] md:order-2">
           <h1
             id="hafez-title"
             className="font-[family-name:PersianBadKhat] text-5xl leading-none text-[#F4E6C3] md:text-7xl"
@@ -156,26 +157,26 @@ function IntentionScene({
           </p>
         </div>
 
-        <figure className="order-3 mx-auto hidden w-24 md:block">
+        <figure className="hafez-rise order-3 mx-auto hidden w-24 [animation-delay:200ms] md:block">
           <Image
             src="/hafez/divan-lamp.png"
             alt=""
             width={144}
             height={108}
-            className="h-auto w-full"
+            className={`h-auto w-full ${loading ? 'hafez-float' : ''}`}
           />
         </figure>
       </div>
 
-      <div className="mt-7 flex items-center justify-center gap-3">
-        <PomegranateMark className="size-7" />
+      <div className="hafez-rise mt-7 flex items-center justify-center gap-3 [animation-delay:240ms]">
+        <PomegranateMark className={`size-7 ${loading ? 'hafez-glow' : ''}`} />
         <Button onClick={onDraw} disabled={loading} className={goldButton}>
           {loading ? 'در حال گشودن دیوان…' : 'نیت کردم، فال بگیر'}
           {!loading && (
             <ArrowLeft data-icon="inline-end" className="size-4" aria-hidden />
           )}
         </Button>
-        <PomegranateMark className="size-7" />
+        <PomegranateMark className={`size-7 ${loading ? 'hafez-glow' : ''}`} />
       </div>
 
       {error && (
@@ -230,10 +231,10 @@ function FortuneCard({
         alt=""
         width={128}
         height={88}
-        className="mb-5 h-14 w-auto md:h-16 "
+        className={`mb-5 h-14 w-auto md:h-16 ${loading ? 'hafez-glow' : 'hafez-rise'}`}
       />
 
-      <article className="relative w-full overflow-hidden rounded-[1.6rem] border border-[#C6A56A]/70 bg-[#0b1228] px-5 pt-8 pb-12 shadow-[0_0_0_1px_rgba(198,165,106,0.25),inset_0_0_0_6px_rgba(11,18,40,1),inset_0_0_0_7px_rgba(198,165,106,0.35)] md:px-10 md:pt-10 md:pb-14">
+      <article className="hafez-card-open relative w-full overflow-hidden rounded-[1.6rem] border border-[#C6A56A]/70 bg-[#0b1228] px-5 pt-8 pb-12 shadow-[0_0_0_1px_rgba(198,165,106,0.25),inset_0_0_0_6px_rgba(11,18,40,1),inset_0_0_0_7px_rgba(198,165,106,0.35)] md:px-10 md:pt-10 md:pb-14">
         <Image
           src="/hafez/card-corner.png"
           alt=""
@@ -269,14 +270,14 @@ function FortuneCard({
             alt=""
             width={56}
             height={56}
-            className="mx-auto size-10"
+            className="hafez-spin-in mx-auto size-10"
           />
-          <p className="mt-3 text-xs tracking-wide text-[#C6A56A]">
+          <p className="hafez-rise mt-3 text-xs tracking-wide text-[#C6A56A] [animation-delay:120ms]">
             غزل شمارهٔ {toPersianDigits(String(fortune.number))}
           </p>
           <h1
             id="hafez-title"
-            className="mt-3 text-2xl font-bold leading-10 text-[#F7F1E1] md:text-4xl"
+            className="hafez-rise mt-3 text-2xl font-bold leading-10 text-[#F7F1E1] [animation-delay:180ms] md:text-4xl"
           >
             {fortune.title}
           </h1>
@@ -285,7 +286,7 @@ function FortuneCard({
             {coupletsOf(fortune.poem).map(([first, second], index) => (
               <p
                 key={`${fortune.number}-${index}`}
-                className="grid items-center gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-4"
+                className="hafez-couplet grid items-center gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-4"
               >
                 <span>{first}</span>
                 {second ? (
@@ -300,11 +301,11 @@ function FortuneCard({
 
           {fortune.meaning && (
             <>
-              <div className="relative mx-auto my-7 h-px max-w-xl bg-[#C6A56A]/45">
+              <div className="hafez-rise relative mx-auto my-7 h-px max-w-xl bg-[#C6A56A]/45 [animation-delay:520ms]">
                 <span className="absolute start-1/2 top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-[#C6A56A]" />
               </div>
-              <h2 className="text-sm font-bold text-[#C6A56A]">معنی غزل</h2>
-              <p className="mx-auto mt-3 max-w-2xl text-sm leading-8 text-[#D5C7A3]">
+              <h2 className="hafez-rise text-sm font-bold text-[#C6A56A] [animation-delay:560ms]">معنی غزل</h2>
+              <p className="hafez-rise mx-auto mt-3 max-w-2xl text-sm leading-8 text-[#D5C7A3] [animation-delay:620ms]">
                 {fortune.meaning}
               </p>
             </>
@@ -312,7 +313,7 @@ function FortuneCard({
         </div>
       </article>
 
-      <div className="mt-7 flex w-full flex-wrap items-center justify-center gap-4">
+      <div className="hafez-rise mt-7 flex w-full flex-wrap items-center justify-center gap-4 [animation-delay:680ms]">
         <Button onClick={onShare} className={goldButton}>
           {copied ? (
             <RotateCw data-icon="inline-start" className="size-4" aria-hidden />
@@ -327,7 +328,11 @@ function FortuneCard({
           variant="ghost"
           className="min-h-12 bg-transparent px-3 font-bold text-[#E8D9B8] hover:bg-white/5 hover:text-[#F7F1E1]"
         >
-          <RotateCw data-icon="inline-start" className="size-4" aria-hidden />
+          <RotateCw
+            data-icon="inline-start"
+            className={`size-4 ${loading ? 'animate-spin' : ''}`}
+            aria-hidden
+          />
           {loading ? 'در حال گشودن دیوان…' : 'گرفتن فال تازه'}
         </Button>
       </div>
