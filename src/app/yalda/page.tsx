@@ -68,6 +68,9 @@ export default async function YaldaPage() {
                 <Button asChild variant="outline" className={outlineButton}>
                   <a href="/moon?moment=yalda">{t('ctaMoon')}</a>
                 </Button>
+                <Button asChild variant="outline" className={outlineButton}>
+                  <a href="/hafez">فال حافظ شب یلدا</a>
+                </Button>
               </div>
               <p className="mt-4 text-xs text-[#8F9BB5]">{t('note')}</p>
             </div>
